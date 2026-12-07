@@ -1,0 +1,158 @@
+# University Course Registration: local prototype of the proposed three-tier cloud architecture.
+#
+#   python scripts/generate_secrets.py      # once: creates ./secrets/*.txt (never committed)
+#   docker compose up -d --build            # UI at http://localhost:8080
+#
+# Networks model the VPC design: only the frontend publishes a port, and only on localhost.
+# "app" and "data" are internal networks (no route to the internet), the equivalent of private subnets.
+
+name: course-registration
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }   # bounded, rotated container logs
+
+x-hardened: &hardened
+  read_only: true                   # immutable root filesystem
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]                   # no Linux capabilities
+  security_opt: ["no-new-privileges:true"]
+
+x-db-env: &db-env
+  DB_HOST: db
+  DB_NAME: registration
+  DB_USER: registration
+  DB_PASSWORD_FILE: /run/secrets/db_password
+  JWT_SECRET_FILE: /run/secrets/jwt_secret
+  BCRYPT_ROUNDS: "10"               # OWASP minimum work factor; keeps demo logins fast on a laptop
+
+services:
+  # ---------------------------------------------------------------- presentation tier
+  frontend:
+    build: ./frontend
+    image: course-registration/frontend:1.0
+    <<: *hardened
+    ports:
+      - "127.0.0.1:8080:8080"       # the ONLY published port, bound to localhost
+    networks: [edge, app]
+    depends_on:
+      backend: { condition: service_healthy }
+    restart: unless-stopped
+    deploy:
+      resources: { limits: { cpus: "0.50", memory: 128M } }
+    logging: *logging
+
+  # ---------------------------------------------------------------- application tier
+  backend:
+    build: ./backend
+    image: course-registration/backend:1.0
+    <<: *hardened
+    environment:
+      <<: *db-env
+      APP_ENV: production
+      REDIS_URL: redis://redis:6379/0
+      UVICORN_WORKERS: "2"
+      DB_POOL_MAX: "10"
+      CACHE_TTL_SECONDS: "10"
+    secrets: [db_password, jwt_secret]
+    networks: [app, data]           # reachable from nginx; can reach db/redis; no internet route
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_started }
+    restart: unless-stopped         # failed instances are restarted automatically
+    deploy:
+      replicas: 3                   # scale with: docker compose up -d --scale backend=N
+      resources: { limits: { cpus: "1.0", memory: 512M } }
+    logging: *logging
+
+  # One-shot job: apply schema + load demo data, then exit (replicas never race on migrations).
+  migrate:
+    image: course-registration/backend:1.0
+    <<: *hardened
+    command: ["python", "-m", "app.migrate", "--seed"]
+    environment:
+      <<: *db-env
+      SEED_STUDENTS: "${SEED_STUDENTS:-2000}"
+    secrets: [db_password, jwt_secret]
+    networks: [data]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    logging: *logging
+
+  # ---------------------------------------------------------------- data tier
+  db:
+    image: postgres:16-alpine
+    command: ["postgres", "-c", "max_connections=200", "-c", "log_min_duration_statement=500"]
+    environment:
+      POSTGRES_DB: registration
+      POSTGRES_USER: registration
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes:
+      - db-data:/var/lib/postgresql/data   # persistent: survives `docker compose down`
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U registration -d registration"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    deploy:
+      resources: { limits: { cpus: "1.0", memory: 1G } }
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    user: redis                      # cache only (no persistence), so it can run fully unprivileged
+    <<: *hardened
+    networks: [data]
+    restart: unless-stopped
+    deploy:
+      resources: { limits: { cpus: "0.25", memory: 128M } }
+    logging: *logging
+
+  # Automated logical backups (pg_dump) every BACKUP_INTERVAL_SECONDS, 24 h retention.
+  backup:
+    image: postgres:16-alpine
+    <<: *hardened
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        export PGPASSWORD="$$(cat /run/secrets/db_password)"
+        until pg_isready -h db -U registration -q; do sleep 2; done
+        while true; do
+          f="/backups/registration-$$(date +%Y%m%d-%H%M%S).dump"
+          if pg_dump -h db -U registration -d registration -Fc -f "$$f"; then echo "backup ok: $$f"; else echo "backup FAILED"; fi
+          find /backups -name '*.dump' -mmin +1440 -delete
+          sleep "$${BACKUP_INTERVAL_SECONDS:-3600}"
+        done
+    environment:
+      BACKUP_INTERVAL_SECONDS: "${BACKUP_INTERVAL_SECONDS:-3600}"
+    secrets: [db_password]
+    volumes:
+      - db-backups:/backups
+    networks: [data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    deploy:
+      resources: { limits: { cpus: "0.25", memory: 128M } }
+    logging: *logging
+
+networks:
+  edge: {}                           # public side: host -> nginx
+  app: { internal: true }            # nginx -> backend
+  data: { internal: true }           # backend -> postgres / redis
+
+volumes:
+  db-data: {}
+  db-backups: {}
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt

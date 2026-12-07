@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course Registration (Prototype)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Course Registration <span class="tag">prototype</span></div>
+    <div id="who" class="who hidden">
+      <span id="who-name"></span> <span id="who-role" class="pill"></span>
+      <button id="logout" class="ghost">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="login-view" class="card narrow">
+      <h1>Sign in</h1>
+      <form id="login-form">
+        <label>Username <input name="username" autocomplete="username" required></label>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Sign in</button>
+        <p id="login-error" class="error"></p>
+      </form>
+      <details class="hint">
+        <summary>Demo accounts (password <code>Password123!</code>)</summary>
+        <ul>
+          <li><code>student1</code> &ndash; 4th-year student (try CP400V: full, has a waitlist)</li>
+          <li><code>student9</code> &ndash; enrolled in CP400V-A (drop it to trigger waitlist promotion)</li>
+          <li><code>student50</code> &ndash; has a registration hold</li>
+          <li><code>instructor1</code> &ndash; teaches CP400V-A</li>
+          <li><code>registrar</code> &ndash; manages courses, capacities, dates</li>
+          <li><code>itadmin</code> &ndash; system health and audit log</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="app-view" class="hidden">
+      <nav id="tabs" class="tabs"></nav>
+      <div id="panel"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <footer class="statusbar">
+    <span>Served by <b id="served-by">&ndash;</b></span>
+    <span>Cache <b id="cache-status">&ndash;</b></span>
+    <span>Latency <b id="latency">&ndash;</b></span>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>

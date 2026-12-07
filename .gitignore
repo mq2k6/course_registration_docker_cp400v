@@ -1,0 +1,7 @@
+secrets/*
+!secrets/README.md
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+load-results/
