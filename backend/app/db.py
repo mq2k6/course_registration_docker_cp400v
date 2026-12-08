@@ -14,7 +14,7 @@ from typing import Any, TypeVar
 import psycopg
 from psycopg import errors as pgerr
 from psycopg.rows import dict_row
-from psycopg_pool import ConnectionPool, PoolTimeout
+from psycopg_pool import ConnectionPool, PoolClosed, PoolTimeout
 
 from .config import settings
 
@@ -47,6 +47,7 @@ def init_pool() -> ConnectionPool:
     pool = _new_pool()
     # Don't block startup if the database is down: readiness probe reports it instead.
     pool.open(wait=False)
+    start_monitor()
     return pool
 
 
@@ -59,39 +60,23 @@ class DatabaseUnavailable(Exception):
     """Raised instead of waiting when the database is known to be down (circuit open)."""
 
 
-# Circuit breaker. Once the database is found to be unreachable, requests fail immediately
-# (or are served from the stale cache) instead of each waiting for the pool timeout. A single
-# background thread probes the database every second; when it answers, a fresh connection
-# pool is swapped in (the old pool may be stuck in a long reconnect back-off) and the
-# breaker closes.
+# Circuit breaker. One background thread per process probes the database every second with a
+# direct connection (independent of the pool). After two failed probes in a row the breaker opens:
+# the pool is closed, which immediately wakes every request still queued for a connection, and
+# all requests fail fast (or are served from the stale cache) instead of each waiting for the
+# pool timeout. The same thread keeps probing; when the database answers again a fresh pool is
+# swapped in (the old one may be stuck in a long reconnect back-off) and the breaker closes.
+# Only an unreachable database opens the circuit: a saturated pool alone never does, so
+# overload cannot turn itself into an outage.
+PROBE_INTERVAL = 1.0        # seconds between probes
+PROBE_RETRY = 0.2           # quick second look after a failed probe
+PROBE_FAILURES_TO_TRIP = 2
+WAIT_SLICE = 1.0            # longest a queued request goes without re-checking the breaker
+
 _db_down = threading.Event()
+_check_now = threading.Event()
 _monitor_lock = threading.Lock()
-
-
-def _recovery_monitor() -> None:
-    global pool
-    while True:
-        time.sleep(1)
-        if not _probe():
-            continue
-        old, pool = pool, _new_pool()
-        pool.open(wait=False)
-        _db_down.clear()
-        log.warning("database reachable again: circuit closed, connection pool recreated")
-        threading.Thread(target=lambda: old.close(timeout=10), daemon=True).start()
-        return
-
-
-def _trip() -> None:
-    with _monitor_lock:
-        if _db_down.is_set():
-            return
-        _db_down.set()
-        log.error("database unreachable: circuit opened")
-        threading.Thread(target=_recovery_monitor, name="db-recovery", daemon=True).start()
-
-
-_probe_lock = threading.Lock()
+_monitor_started = False
 
 
 def _probe() -> bool:
@@ -103,17 +88,63 @@ def _probe() -> bool:
         return False
 
 
+def _trip() -> None:
+    _db_down.set()
+    log.error("database unreachable: circuit opened")
+    old = pool
+    if old is not None:
+        # timeout=0: do not wait for the pool's worker threads (they are stuck reconnecting);
+        # requests queued for a connection are woken at once with PoolClosed.
+        threading.Thread(target=lambda: old.close(timeout=0), daemon=True).start()
+
+
+def _recover() -> None:
+    global pool
+    pool = _new_pool()
+    pool.open(wait=False)
+    _db_down.clear()
+    log.warning("database reachable again: circuit closed, connection pool recreated")
+
+
+def _monitor() -> None:
+    failures = 0
+    wait = PROBE_INTERVAL
+    last_probe = 0.0
+    while True:
+        _check_now.wait(timeout=wait)
+        # Requests may ask for an early probe; never probe more often than every PROBE_RETRY.
+        time.sleep(max(0.0, PROBE_RETRY - (time.monotonic() - last_probe)))
+        _check_now.clear()
+        last_probe = time.monotonic()
+        wait = PROBE_INTERVAL
+        try:
+            if _probe():
+                failures = 0
+                if _db_down.is_set():
+                    _recover()
+            else:
+                failures += 1
+                if not _db_down.is_set():
+                    if failures >= PROBE_FAILURES_TO_TRIP:
+                        _trip()
+                    else:
+                        wait = PROBE_RETRY
+        except Exception:   # the monitor must never die
+            log.exception("database monitor error")
+
+
+def start_monitor() -> None:
+    global _monitor_started
+    with _monitor_lock:
+        if not _monitor_started:
+            _monitor_started = True
+            threading.Thread(target=_monitor, name="db-monitor", daemon=True).start()
+
+
 def mark_down_if_unreachable() -> None:
     """Called when no pooled connection became available, or one broke mid-request.
-    Distinguish 'database down' from 'this instance is saturated' with one direct probe:
-    only an unreachable database opens the circuit (overload must not cause an outage)."""
-    if _db_down.is_set() or not _probe_lock.acquire(blocking=False):
-        return  # already open, or another request is probing right now
-    try:
-        if not _probe():
-            _trip()
-    finally:
-        _probe_lock.release()
+    Non-blocking: asks the monitor thread to probe right now instead of at its next tick."""
+    _check_now.set()
 
 
 def is_down() -> bool:
@@ -122,15 +153,30 @@ def is_down() -> bool:
 
 @contextmanager
 def connection() -> Iterator[psycopg.Connection]:
+    """Borrow a pooled connection. The wait is done in short slices so that a request queued
+    while the database dies is released as soon as the breaker opens, instead of sitting out
+    the whole pool timeout."""
     assert pool is not None, "pool not initialised"
-    if _db_down.is_set():
-        raise DatabaseUnavailable()
+    deadline = time.monotonic() + settings.db_pool_timeout
+    while True:
+        if _db_down.is_set():
+            raise DatabaseUnavailable()
+        current = pool
+        remaining = deadline - time.monotonic()
+        try:
+            conn = current.getconn(timeout=max(0.05, min(WAIT_SLICE, remaining)))
+            break
+        except PoolClosed:
+            # The breaker opened while this request was queued (or just before it asked).
+            raise DatabaseUnavailable() from None
+        except PoolTimeout:
+            mark_down_if_unreachable()      # saturated or down? have the monitor look right now
+            if deadline - time.monotonic() <= 0.05:
+                raise
     try:
-        with pool.connection() as conn:
-            yield conn
-    except PoolTimeout:
-        mark_down_if_unreachable()
-        raise
+        yield conn
+    finally:
+        current.putconn(conn)               # rolls back anything left open; discards broken connections
 
 
 def get_conn() -> Iterator[psycopg.Connection]:

@@ -38,6 +38,7 @@ th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align:
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .seats-ok { color: var(--ok); font-weight: 600; } .seats-low { color: var(--warn); font-weight: 600; } .seats-none { color: var(--bad); font-weight: 600; }
 .muted { color: var(--muted); font-size: 13px; }
+.status-in { color: var(--ok); font-weight: 600; font-size: 13px; } .status-wait { color: var(--warn); font-weight: 600; font-size: 13px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .stat { font-size: 26px; font-weight: 650; } .stat-label { color: var(--muted); font-size: 13px; }
 .notice { padding: 10px 12px; border-bottom: 1px solid var(--line); } .notice.unread { border-left: 3px solid var(--accent); background: #f7f7ff; }

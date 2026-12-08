@@ -1,0 +1,26 @@
+# 2026-12-08T22:30:00Z  V11 network isolation + V12 container hardening + secrets hygiene
+
+## V11
+backend -> https://example.com: urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>
+host -> backend (127.0.0.1:8000): curl exit 7 (7 = connection refused, i.e. not published)
+host -> db (127.0.0.1:5432): curl exit 7 (7 = connection refused, i.e. not published)
+host -> redis (127.0.0.1:6379): curl exit 7 (7 = connection refused, i.e. not published)
+frontend -> db:5432: not reachable (frontend is not on the data network)
+published ports:
+cr-test-frontend-1 127.0.0.1:8080->8080/tcp
+
+## V12
+backend: uid=10001(app) gid=10001(app) | read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true] mem_limit=536870912
+frontend: uid=101(nginx) gid=101(nginx) | read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true] mem_limit=134217728
+redis: uid=999(redis) gid=1000(redis) | read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true] mem_limit=134217728
+backup: uid=0(root) gid=0(root) | read_only=true cap_drop=[ALL] security_opt=[no-new-privileges:true] mem_limit=134217728
+db: uid=0(root) gid=0(root) | read_only=false cap_drop=[] security_opt=[no-new-privileges:true] mem_limit=1073741824
+backend write to root filesystem: touch: cannot touch '/probe': Read-only file system (/tmp tmpfs is writable) 
+
+## secrets
+.gitignore:1:secrets/*	secrets/db_password.txt
+.gitignore:1:secrets/*	secrets/jwt_secret.txt
+secret files ever committed: 0
+backend env vars mentioning pass/secret:
+  JWT_SECRET_FILE=/run/secrets/jwt_secret
+  DB_PASSWORD_FILE=/run/secrets/db_password

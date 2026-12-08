@@ -1,7 +1,7 @@
 """Load test: simulated students browsing and registering during a registration rush.
 
     pip install locust
-    locust -f scripts/locustfile.py --host http://localhost:8080 \
+    locust -f scripts/locustfile.py --host http://127.0.0.1:8080 \
            --headless -u 500 -r 50 -t 2m --csv load-results/run
 
 Each simulated student logs in once, then searches, opens course pages, checks their

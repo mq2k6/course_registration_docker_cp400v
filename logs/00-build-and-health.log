@@ -1,0 +1,47 @@
+# 2026-12-08T22:15:12Z  build + start (isolated compose project: cr-test)
+ Container cr-test-redis-1 Starting 
+ Container cr-test-db-1 Started 
+ Container cr-test-db-1 Waiting 
+ Container cr-test-redis-1 Started 
+ Container cr-test-db-1 Healthy 
+ Container cr-test-migrate-1 Starting 
+ Container cr-test-migrate-1 Started 
+ Container cr-test-migrate-1 Waiting 
+ Container cr-test-migrate-1 Exited 
+ Container cr-test-backend-1 Starting 
+ Container cr-test-backup-1 Starting 
+ Container cr-test-backend-1 Started 
+ Container cr-test-backend-2 Starting 
+ Container cr-test-backup-1 Started 
+ Container cr-test-backend-2 Started 
+ Container cr-test-backend-3 Starting 
+ Container cr-test-backend-3 Started 
+ Container cr-test-backend-3 Waiting 
+ Container cr-test-backend-2 Waiting 
+ Container cr-test-backend-1 Waiting 
+ Container cr-test-backend-3 Healthy 
+ Container cr-test-backend-2 Healthy 
+ Container cr-test-backend-1 Healthy 
+ Container cr-test-frontend-1 Starting 
+ Container cr-test-frontend-1 Started 
+
+SERVICE    NAME                 STATUS                                     PORTS
+backend    cr-test-backend-1    Up 6 seconds (healthy)                     8000/tcp
+backend    cr-test-backend-2    Up 6 seconds (healthy)                     8000/tcp
+backend    cr-test-backend-3    Up 6 seconds (healthy)                     8000/tcp
+backup     cr-test-backup-1     Up 6 seconds                               5432/tcp
+db         cr-test-db-1         Up 14 seconds (healthy)                    5432/tcp
+frontend   cr-test-frontend-1   Up Less than a second (health: starting)   127.0.0.1:8080->8080/tcp
+migrate    cr-test-migrate-1    Exited (0) 7 seconds ago                   
+redis      cr-test-redis-1      Up 14 seconds                              6379/tcp
+
+$ curl 127.0.0.1:8080/healthz
+ok
+HTTP 200
+GET / -> HTTP 200
+GET /app.js -> HTTP 200
+GET /styles.css -> HTTP 200
+GET /api/docs -> HTTP 200
+
+migrate-1  | 2026-12-08 22:15:23,110 migrate schema applied
+migrate-1  | 2026-12-08 22:15:24,049 seed seeded demo data: {'students': 2000, 'instructors': 30, 'courses': 45, 'sections': 105, 'cp400v_prefilled_with': ['student9', 'student29', 'student37']}

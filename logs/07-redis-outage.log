@@ -1,0 +1,30 @@
+# 2026-12-08T22:28:01Z  V7 Redis outage during 40 req/s traffic: stopped at ~6 s, started at ~15 s
+
+t=  0s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'MISS': 8, 'HIT': 32}  p95=34ms
+t=  1s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=15ms
+t=  2s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 40}  p95=23ms
+t=  3s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=38ms
+t=  4s  completed= 39  status={200: 39}  served_by={'93beb7bf9d83': 13, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 39}  p95=24ms
+t=  5s  completed= 41  status={200: 41}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 14, 'd81cb86c0df9': 13}  cache={'HIT': 35, 'BYPASS': 6}  p95=35ms
+t=  6s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'BYPASS': 40}  p95=25ms
+t=  7s  completed= 39  status={200: 39}  served_by={'93beb7bf9d83': 13, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'BYPASS': 39}  p95=27ms
+t=  8s  completed= 41  status={200: 41}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 14, 'd81cb86c0df9': 13}  cache={'BYPASS': 41}  p95=20ms
+t=  9s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'BYPASS': 40}  p95=25ms
+t= 10s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'BYPASS': 40}  p95=26ms
+t= 11s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'BYPASS': 40}  p95=25ms
+t= 12s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 13, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'BYPASS': 39}  p95=28ms
+t= 13s  completed= 41  status={200: 41}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 14, 'eac4de0c44ec': 13}  cache={'BYPASS': 41}  p95=24ms
+t= 14s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'BYPASS': 40}  p95=20ms
+t= 15s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'BYPASS': 36, 'MISS': 4}  p95=28ms
+t= 16s  completed= 39  status={200: 39}  served_by={'93beb7bf9d83': 13, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'MISS': 4, 'HIT': 35}  p95=22ms
+t= 17s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=21ms
+t= 18s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 14, '93beb7bf9d83': 13}  cache={'HIT': 41}  p95=24ms
+t= 19s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=22ms
+t= 20s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=21ms
+t= 21s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 14, '93beb7bf9d83': 13}  cache={'HIT': 41}  p95=21ms
+t= 22s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=15ms
+t= 23s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 40}  p95=20ms
+t= 24s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=19ms
+t= 25s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 38, 'MISS': 2}  p95=20ms
+
+Total: 1040 requests, 1040 OK, 0 failed -> {200: 1040}

@@ -1,7 +1,7 @@
 # University Course Registration: local prototype of the proposed three-tier cloud architecture.
 #
 #   python scripts/generate_secrets.py      # once: creates ./secrets/*.txt (never committed)
-#   docker compose up -d --build            # UI at http://localhost:8080
+#   docker compose up -d --build            # UI at http://127.0.0.1:8080
 #
 # Networks model the VPC design: only the frontend publishes a port, and only on localhost.
 # "app" and "data" are internal networks (no route to the internet), the equivalent of private subnets.

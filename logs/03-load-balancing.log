@@ -1,0 +1,26 @@
+# 2026-12-08T22:26:27Z  V3 load balancing: python scripts/traffic.py --seconds 10   (default base URL is now http://127.0.0.1:8080)
+
+t=  0s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'MISS': 8, 'HIT': 32}  p95=28ms
+t=  1s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=20ms
+t=  2s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=23ms
+t=  3s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 40}  p95=27ms
+t=  4s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=36ms
+t=  5s  completed= 41  status={200: 41}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 14, 'd81cb86c0df9': 13}  cache={'HIT': 41}  p95=26ms
+t=  6s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=31ms
+t=  7s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=23ms
+t=  8s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 40}  p95=21ms
+t=  9s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 13, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 39}  p95=23ms
+t= 10s  completed=  1  status={200: 1}  served_by={'d81cb86c0df9': 1}  cache={'HIT': 1}  p95=16ms
+
+Total: 400 requests, 400 OK, 0 failed -> {200: 400}
+
+## for comparison, the same run against http://localhost:8080 (IPv6-first lookup on Windows)
+t=  4s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 13, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 39}  p95=29ms
+t=  5s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=27ms
+t=  6s  completed=  1  status={200: 1}  served_by={'93beb7bf9d83': 1}  cache={'HIT': 1}  p95=21ms
+
+Total: 240 requests, 240 OK, 0 failed -> {200: 240}
+
+## raw connection time
+curl http://127.0.0.1:8080/healthz  total=0.002538s
+curl http://localhost:8080/healthz  total=0.212217s

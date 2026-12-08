@@ -1,0 +1,17 @@
+# 2026-12-08T22:31:31Z  data integrity (direct SQL) and backend log scan, after all load and failure tests
+
+sections over capacity           = 0
+enrolled_count counter mismatches = 0
+duplicate active enrollments      = 0
+active enrollments                = 260
+
+backend responses by status code (current containers):
+   5228 200
+    330 201
+      1 404
+    540 409
+
+ERROR-level log lines (current containers):
+Python tracebacks: 0
+
+frontend: node --check app.js -> OK

@@ -31,7 +31,7 @@ docker compose up -d --build           # first build takes a few minutes
 docker compose ps                      # wait until backend/frontend show "healthy"; migrate "exited (0)"
 ```
 
-Open **http://localhost:8080**. Every demo account uses the password `Password123!`. These are fake local demo credentials, not real ones.
+Open **http://127.0.0.1:8080**. (Use `127.0.0.1` rather than `localhost`: the port is published on IPv4 only, and on Windows `localhost` tries IPv6 first, adding ~200 ms to every new connection.) Every demo account uses the password `Password123!`. These are fake local demo credentials, not real ones.
 
 | Username | Role | Use it to show |
 |---|---|---|
@@ -53,28 +53,28 @@ Run `traffic.py` in one terminal while you break things in a second terminal.
 
 | # | What it shows | How | Expected |
 |---|---|---|---|
-| V1 | Service communication, health | `docker compose ps` then `curl -s localhost:8080/healthz` | All services healthy; `ok` |
+| V1 | Service communication, health | `docker compose ps` then `curl -s 127.0.0.1:8080/healthz` | All services healthy; `ok` |
 | V2 | End-to-end flow, waitlist | UI: `student1` joins the CP400V waitlist → `registrar` sets capacity to 4 → `student1` checks Notifications | "A seat opened up: you are now enrolled in CP400V-A" |
 | V3 | Load balancing | `python scripts/traffic.py --seconds 10` | `served_by` is split evenly over 3 container IDs |
 | V4 | No over-enrollment under a rush | `python scripts/race_test.py --students 300 --capacity 50` | Exactly 50 enrolled, 250 `SECTION_FULL`; one student's 20 parallel clicks give 1 enrollment. Both PASS |
 | V5 | Backend instance failure | Terminal A: `python scripts/traffic.py --seconds 40`. Terminal B: `docker exec $(docker compose ps -q backend \| head -1) sh -c 'kill 1'` | Traffic moves to the other replicas with no failed requests; `docker compose ps` shows the replica restarted (`restart: unless-stopped`) |
-| V6 | Database unavailable | Terminal A: traffic. Terminal B: `docker compose stop db`, wait 20 s, `docker compose start db` | Catalogue keeps working read-only (`cache=STALE`); login/enroll fail fast with `503 DB_UNAVAILABLE` + `Retry-After`; recovers within ~2 s of `start`, no restarts needed |
+| V6 | Database unavailable | Terminal A: traffic. Terminal B: `docker compose stop db`, wait 20 s, `docker compose start db` | Catalogue keeps working read-only (`cache=STALE`); each replica notices on its own within ~2 s (background probe), then login/enroll fail fast with `503 DB_UNAVAILABLE` + `Retry-After`; recovers within ~2 s of `start`, no restarts needed |
 | V7 | Cache unavailable | `docker compose stop redis` … `docker compose start redis` | Every request still `200`, `cache=BYPASS` (served from PostgreSQL) |
 | V8 | Horizontal scaling | `docker compose up -d --scale backend=5`, then traffic | nginx re-resolves within ~5 s; `served_by` shows 5 replicas |
 | V9 | Persistent data | Enroll a student → `docker compose down` → `docker compose up -d` | The enrollment is still there (named volume `db-data`) |
 | V10 | Backup / restore | `docker compose exec backup ls -lh /backups` (restart `backup` to take one immediately); restore command below | A `.dump` file per run |
-| V11 | Network isolation | `docker compose exec backend python -c "import urllib.request as u; u.urlopen('https://example.com', timeout=3)"` and `curl localhost:8000` | Both fail: backend has no internet route; only nginx publishes a port (127.0.0.1:8080) |
+| V11 | Network isolation | `docker compose exec backend python -c "import urllib.request as u; u.urlopen('https://example.com', timeout=3)"` and `curl 127.0.0.1:8000` | Both fail: backend has no internet route; only nginx publishes a port (127.0.0.1:8080) |
 | V12 | Container hardening | `docker compose exec backend id` · `docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}}' $(docker compose ps -q backend \| head -1)` | `uid=10001(app)` · `true [ALL]` |
-| V13 | Load test | `locust -f scripts/locustfile.py --host http://localhost:8080 --headless -u 500 -r 25 -t 2m` | 409 responses are expected business outcomes and count as successes |
+| V13 | Load test | `locust -f scripts/locustfile.py --host http://127.0.0.1:8080 --headless -u 500 -r 25 -t 2m` | 409 responses are expected business outcomes and count as successes |
 
 Restore a backup (overwrites current data):
 ```bash
 docker compose exec backup sh -c 'PGPASSWORD=$(cat /run/secrets/db_password) pg_restore -h db -U registration -d registration --clean --if-exists /backups/<file>.dump'
 ```
 
-API docs (all endpoints, try-it-out): **http://localhost:8080/api/docs**
+API docs (all endpoints, try-it-out): **http://127.0.0.1:8080/api/docs**
 
-### Automated tests (23 integration tests against real PostgreSQL + Redis)
+### Automated tests (24 integration tests against real PostgreSQL + Redis)
 ```bash
 docker run -d --name regtest-db -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:16-alpine
 docker run -d --name regtest-redis -p 127.0.0.1:56379:6379 redis:7-alpine
@@ -93,6 +93,7 @@ The tests cover authentication and role checks, every enrollment rule, waitlist 
 ```
 backend/   app/ (main.py, db.py, cache.py, security.py, modules/*), db/schema.sql, tests/, Dockerfile
 frontend/  public/ (index.html, app.js, styles.css), nginx.conf, Dockerfile
-scripts/   generate_secrets.py, race_test.py, traffic.py, locustfile.py
+scripts/   generate_secrets.py, race_test.py, traffic.py, locustfile.py, e2e_check.py (API walkthrough; needs a fresh seed)
+logs/      test results from the last full verification run (start with SUMMARY.md)
 docs/      report-notes.md: prototype vs. proposed design, measured results
 ```

@@ -88,6 +88,29 @@ def test_database_outage_serves_stale_catalogue_and_fails_writes_fast(client, mo
     assert r.status_code == 503 and code(r) == "DB_UNAVAILABLE" and r.headers["Retry-After"]
 
 
+def test_breaker_opens_without_waiting_for_pool_timeout_and_recovers(client, monkeypatch):
+    """The monitor thread notices an unreachable database on its own; requests then fail in
+    milliseconds (not after the 5 s pool timeout) and service resumes once the probe succeeds."""
+    import time
+    body = {"username": "student1", "password": "Password123!"}
+    assert client.post("/api/auth/login", json=body).status_code == 200
+    monkeypatch.setattr(db, "_probe", lambda: False)
+    deadline = time.monotonic() + 4
+    while not db.is_down() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert db.is_down(), "breaker did not open within 4 s"
+    t0 = time.perf_counter()
+    r = client.post("/api/auth/login", json=body)
+    assert r.status_code == 503 and code(r) == "DB_UNAVAILABLE" and r.headers["Retry-After"]
+    assert time.perf_counter() - t0 < 0.5
+    monkeypatch.undo()
+    deadline = time.monotonic() + 5
+    while db.is_down() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not db.is_down(), "breaker did not close within 5 s"
+    assert client.post("/api/auth/login", json=body).status_code == 200
+
+
 # ---------------------------------------------------------------- enrollment rules
 def test_enroll_and_duplicate(client, student_pool):
     s = auth(client, student_pool())

@@ -4,7 +4,7 @@ Passes only if exactly `capacity` students get a seat (no over-enrollment) and o
 spamming the button 20 times in parallel ends up enrolled exactly once.
 
     pip install httpx
-    python scripts/race_test.py --base-url http://localhost:8080 --students 300 --capacity 50
+    python scripts/race_test.py --base-url http://127.0.0.1:8080 --students 300 --capacity 50
 
 The script creates its own throw-away course and sections through the registrar API and
 cancels them afterwards, so it can be run repeatedly.
@@ -32,7 +32,7 @@ async def login(client: httpx.AsyncClient, username: str, sem: asyncio.Semaphore
 
 async def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base-url", default="http://localhost:8080")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8080")
     ap.add_argument("--students", type=int, default=300)
     ap.add_argument("--capacity", type=int, default=50)
     ap.add_argument("--seed-students", type=int, default=2000, help="how many student accounts were seeded")

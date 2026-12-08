@@ -1,0 +1,41 @@
+# 2026-12-08T22:27:12Z  V5 kill one backend replica during 40 req/s traffic (30 s)
+
+>>> at ~8 s: docker exec 93beb7bf9d83 sh -c 'kill 1'
+t=  0s  completed= 39  status={200: 39}  served_by={'93beb7bf9d83': 13, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'MISS': 8, 'HIT': 31}  p95=22ms
+t=  1s  completed= 41  status={200: 41}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 14, 'd81cb86c0df9': 13}  cache={'HIT': 41}  p95=21ms
+t=  2s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 13, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 39}  p95=18ms
+t=  3s  completed= 41  status={200: 41}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 14, 'eac4de0c44ec': 13}  cache={'HIT': 41}  p95=18ms
+t=  4s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=21ms
+t=  5s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 14, '93beb7bf9d83': 13}  cache={'HIT': 41}  p95=24ms
+t=  6s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=20ms
+t=  7s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=17ms
+t=  8s  completed= 37  status={200: 37}  served_by={'eac4de0c44ec': 15, 'd81cb86c0df9': 15, '93beb7bf9d83': 7}  cache={'HIT': 37}  p95=29ms
+t=  9s  completed= 44  status={200: 44}  served_by={'d81cb86c0df9': 22, 'eac4de0c44ec': 22}  cache={'HIT': 44}  p95=1018ms
+t= 10s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 20}  cache={'HIT': 32, 'MISS': 8}  p95=27ms
+t= 11s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 19}  cache={'HIT': 39}  p95=26ms
+t= 12s  completed= 40  status={200: 40}  served_by={'eac4de0c44ec': 20, 'd81cb86c0df9': 20}  cache={'HIT': 40}  p95=19ms
+t= 13s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 21, 'd81cb86c0df9': 20}  cache={'HIT': 41}  p95=23ms
+t= 14s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 20}  cache={'HIT': 40}  p95=22ms
+t= 15s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 19}  cache={'HIT': 39}  p95=26ms
+t= 16s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 21, 'd81cb86c0df9': 20}  cache={'HIT': 41}  p95=25ms
+t= 17s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 20}  cache={'HIT': 40}  p95=29ms
+t= 18s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 20}  cache={'HIT': 40}  p95=23ms
+t= 19s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 20, 'eac4de0c44ec': 20}  cache={'HIT': 40}  p95=25ms
+t= 20s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 17, 'eac4de0c44ec': 17, '93beb7bf9d83': 6}  cache={'HIT': 32, 'MISS': 8}  p95=32ms
+t= 21s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 14, '93beb7bf9d83': 13, 'eac4de0c44ec': 13}  cache={'HIT': 40}  p95=23ms
+t= 22s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=24ms
+t= 23s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=25ms
+t= 24s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 14, '93beb7bf9d83': 13}  cache={'HIT': 41}  p95=23ms
+t= 25s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=20ms
+t= 26s  completed= 39  status={200: 39}  served_by={'eac4de0c44ec': 13, 'd81cb86c0df9': 13, '93beb7bf9d83': 13}  cache={'HIT': 39}  p95=28ms
+t= 27s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 14, 'd81cb86c0df9': 14, '93beb7bf9d83': 13}  cache={'HIT': 41}  p95=25ms
+t= 28s  completed= 39  status={200: 39}  served_by={'93beb7bf9d83': 13, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 39}  p95=19ms
+t= 29s  completed= 40  status={200: 40}  served_by={'93beb7bf9d83': 14, 'eac4de0c44ec': 13, 'd81cb86c0df9': 13}  cache={'HIT': 40}  p95=20ms
+
+Total: 1199 requests, 1199 OK, 0 failed -> {200: 1199}
+
+NAME                STATUS
+cr-test-backend-1   Up 22 seconds (healthy)
+cr-test-backend-2   Up 4 minutes (healthy)
+cr-test-backend-3   Up 4 minutes (healthy)
+/cr-test-backend-1 restarts=1

@@ -1,0 +1,56 @@
+# 2026-12-08  browser UI pass (Chrome, http://127.0.0.1:8080, final build, freshly seeded database)
+
+Method: the real page and its app.js in Chrome. Buttons were activated with scripted
+element.click() / form.requestSubmit() and results read from the rendered DOM, because the
+automation tool's simulated mouse clicks did not register on this page. The "Drop" confirmation
+dialog was auto-accepted. Browser console: no errors or exceptions.
+
+## Student flow (student1)
+PASS  sign-in page renders
+PASS  wrong password shows an error and stays on sign-in
+PASS  student1 signs in; header shows name and role
+PASS  student tabs: Course search / My schedule / Notifications
+PASS  course search lists sections
+PASS  footer shows replica, cache status and latency
+PASS  search "CP400" finds exactly CP400V-A with an Enroll button (1 / 3 seats)
+PASS  Enroll: success toast shown
+PASS  FIX #3: row now shows "Enrolled" status and no Enroll button
+PASS  My schedule lists CP400V, credits 0.5 of 2.5, Drop button
+PASS  Drop: toast shown and schedule is empty
+PASS  FIX #3: after the drop the row offers a button again (not "Enrolled")
+PASS  Notifications list shows the enrollment and drop messages
+PASS  Log out returns to the sign-in page
+PASS  no JavaScript errors (student flow)
+
+## Waitlist, hold, instructor, registrar, IT admin
+(setup through the API: registrar lowered CP400V-A capacity to 2 so it was full; student1 joined the waitlist)
+PASS  FIX #3: full section the student is waitlisted on shows "Waitlisted #1", no button
+PASS  My schedule shows the waitlist entry (position #1) with a Leave button
+PASS  student50 (hold): Enroll is refused with the hold message
+PASS  instructor1: only "My sections" and "Notifications" tabs
+PASS  instructor1: sections list includes CP400V-A with 2 / 2 enrolled
+PASS  instructor1: class list for CP400V-A shows 2 students with emails
+PASS  registrar: Sections / Registration periods / Audit log tabs
+PASS  registrar: CP400V-A row shows enrolled 2, waitlist 1, capacity input 2
+PASS  registrar: saving capacity 3 reports the waitlist promotion
+PASS  registrar: Registration periods lists Winter 2027 and Spring 2027 with date inputs
+PASS  registrar: Audit log shows the capacity change and the promotion
+PASS  itadmin: System health shows instance, cache ok, pool, 0 over-enrolled sections
+PASS  itadmin: Refresh lands on different replicas (load balancing visible in the UI)
+PASS  itadmin: Audit log is readable
+PASS  student1: unread-notification badge is shown after the promotion
+PASS  student1: "A seat opened up: you are now enrolled in CP400V-A" notification
+PASS  student1: schedule shows CP400V enrolled via waitlist, no waitlist entries left
+PASS  no JavaScript errors (other roles)
+
+33 passed, 0 failed
+
+## Not exercised in the browser
+- Registrar "cancel section" and saving edited registration dates (both covered through the API in 02-e2e-api.log).
+- Leaving a waitlist with the Leave button (covered through the API).
+
+## Observation (by design, not a defect)
+Seat counts in course search come from the 10-second catalogue cache, which student enroll/drop
+does not invalidate. Right after a student's own drop the row can still show the old seat count
+for up to 10 s. The "Enrolled" / "Waitlisted" status added by fix #3 is read from the uncached
+schedule, so it is always current, and the server re-checks seats on every enrollment.

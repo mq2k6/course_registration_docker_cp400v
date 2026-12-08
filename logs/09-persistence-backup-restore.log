@@ -1,0 +1,26 @@
+# 2026-12-08T22:28:57Z  V9 persistence + V10 backup/restore
+
+before:                        "active_enrollments":8
+fresh backup taken:            /backups/registration-20261208-222901.dump
+total 236K   
+-rw-r--r--    1 root     root      112.2K Dec  8 22:15 registration-20261208-221524.dump
+-rw-r--r--    1 root     root      119.3K Dec  8 22:29 registration-20261208-222901.dump
+student8 enrolls (section 27): {"enrollment_id":116,"section_id":27,"course":"BU111","section":"A","term":"2027W","status":"enrolled","enrolled_at":"2026-12-08T22:29:08.50
+after extra enrollment:        "active_enrollments":9
+
+## V9: docker compose down ; docker compose up -d
+ Network cr-test_edge Removed 
+      3 backend Up 10 seconds (healthy)
+      1 backup Up 10 seconds
+      1 db Up 17 seconds (healthy)
+      1 frontend Up 4 seconds (health: starting)
+      1 migrate Exited (0) 10 seconds ago
+      1 redis Up 17 seconds
+after down/up:                 "active_enrollments":9   (unchanged = data persisted; seed did not reset it)
+student8 schedule:             {"term":"2027W","total_credits":0.5,"enrolled":[{"section_id":27,"course":"BU111","title":"Understanding the B
+
+## V10: pg_restore --clean --if-exists /backups/registration-20261208-222901.dump
+pg_restore exit code: 0
+after restore:                 "active_enrollments":8   (back to the pre-enrollment count)
+student8 schedule:             {"term":"2027W","total_credits":0,"enrolled":[],"waitlisted":[]}
+catalogue after restore: HTTP 200

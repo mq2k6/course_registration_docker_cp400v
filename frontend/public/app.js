@@ -121,7 +121,10 @@ const VIEWS = {
       if (q.value.trim()) params.set("q", q.value.trim());
       if (dept.value) params.set("department", dept.value);
       if (avail.checked) params.set("available_only", "true");
-      const data = await api(`/courses?${params}`);
+      // The student's own schedule, so sections they already hold show a status instead of a button.
+      const [data, mine] = await Promise.all([api(`/courses?${params}`), api(`/schedule?term=${state.term}`).catch(() => null)]);
+      const enrolled = new Set((mine?.enrolled || []).map((e) => e.section_id));
+      const waiting = new Map((mine?.waitlisted || []).map((w) => [w.section_id, w.position]));
       results.replaceChildren(
         h("p", { class: "muted" }, `${data.total} section${data.total === 1 ? "" : "s"}`),
         h("table", {}, h("thead", {}, h("tr", {}, ["Course", "Title", "Sec", "Time", "Location", "Instructor"].map((t) => h("th", {}, t)),
@@ -130,7 +133,9 @@ const VIEWS = {
             h("td", {}, h("b", {}, r.course)), h("td", {}, r.title), h("td", {}, r.section), h("td", {}, when(r)),
             h("td", {}, r.location || ""), h("td", {}, r.instructor || "TBA"), h("td", { class: "num" }, seats(r)),
             h("td", { class: "num" }, r.waitlist_length),
-            h("td", {}, (r.seats_available > 0 && r.waitlist_length === 0)
+            h("td", {}, enrolled.has(r.section_id) ? h("span", { class: "status-in" }, "Enrolled")
+              : waiting.has(r.section_id) ? h("span", { class: "status-wait" }, `Waitlisted #${waiting.get(r.section_id)}`)
+              : (r.seats_available > 0 && r.waitlist_length === 0)
               ? h("button", { onclick: run(async () => { const d = await api("/enrollments", { method: "POST", body: { section_id: r.section_id } }); toast(`Enrolled in ${d.course}-${d.section}`, "ok"); load(); }) }, "Enroll")
               : h("button", { class: "secondary", onclick: run(async () => { const d = await api("/waitlist", { method: "POST", body: { section_id: r.section_id } }); toast(`Waitlisted for ${d.course}-${d.section}: position #${d.position}`, "ok"); load(); }) }, "Join waitlist"))))))
       );

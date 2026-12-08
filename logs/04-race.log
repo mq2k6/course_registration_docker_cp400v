@@ -1,0 +1,20 @@
+# 2026-12-08T22:26:47Z  V4 race: python scripts/race_test.py --students 300 --capacity 50
+
+Logging in 301 students...
+Firing 300 simultaneous enrollment requests at a 50-seat section...
+
+Outcomes: {'ENROLLED': 50, 'SECTION_FULL': 250}
+Requests per backend replica: {'93beb7bf9d83': 100, 'eac4de0c44ec': 100, 'd81cb86c0df9': 100}
+Latency ms: p50=3135 p95=5057 max=5717
+Class list size: 50, enrolled_count: 50, capacity: 50
+
+One student, 20 parallel requests: {'ALREADY_ENROLLED': 19, 'ENROLLED': 1}
+
+Test 1 (no over-enrollment): PASS
+Test 2 (no duplicate enrollment): PASS
+exit code: 0
+
+server-side POST /api/enrollments latency for this run (from backend logs):
+n=338 p50=7.3ms p95=14.2ms max=23.2ms
+circuit-breaker trips during the race (must be 0): 0
+5xx responses during the race: 0

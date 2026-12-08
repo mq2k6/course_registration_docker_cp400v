@@ -1,7 +1,7 @@
 """Steady background traffic with a per-second report: use it in one terminal while you
 kill a backend, stop the database or stop Redis in another, and watch what users experience.
 
-    python scripts/traffic.py --base-url http://localhost:8080 --rps 40 --seconds 60
+    python scripts/traffic.py --base-url http://127.0.0.1:8080 --rps 40 --seconds 60
 
 Each line shows: second, requests completed in that second, status-code counts, which replicas answered, cache status, p95 latency.
 """
@@ -19,7 +19,7 @@ QUERIES = ["CP", "BU", "MA", "EC", "PS", "ST", "Data", "Intro"]
 
 async def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base-url", default="http://localhost:8080")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8080")
     ap.add_argument("--rps", type=int, default=40)
     ap.add_argument("--seconds", type=int, default=60)
     ap.add_argument("--user", default="student2")

@@ -1,0 +1,88 @@
+# 2026-12-08T22:31:58Z  end-to-end API walkthrough, all roles, through nginx, on a freshly seeded database (python scripts/e2e_check.py)
+
+PASS  bad password -> 401
+PASS  unknown user -> 401
+PASS  no token -> 401
+PASS  forged token -> 401
+PASS  malformed login body -> 422
+PASS  /me for student1 has role containing 'student'
+PASS  /me for instructor1 has role containing 'instructor'
+PASS  /me for registrar has role containing 'registrar'
+PASS  /me for itadmin has role containing 'admin'
+PASS  terms list
+PASS  departments list
+PASS  course search (all)
+PASS  pagination page 2 differs
+PASS  filter by department
+PASS  search with no hits -> empty
+PASS  SQL-injection-looking query is harmless
+PASS  course detail
+PASS  unknown course -> 404
+PASS  response headers: X-Served-By + X-Cache present
+PASS  repeat read is a cache HIT
+PASS  CP400V-A is seeded full (3/3)
+PASS  student -> registrar audit forbidden
+PASS  student -> admin system forbidden
+PASS  student -> create course forbidden
+PASS  student -> patch section forbidden
+PASS  student -> classlist forbidden
+PASS  instructor -> enroll forbidden
+PASS  instructor -> admin system forbidden
+PASS  student1 enroll in full section -> 409 SECTION_FULL
+PASS  student50 (hold) enroll -> REGISTRATION_HOLD
+PASS  student50 (hold) waitlist -> REGISTRATION_HOLD
+PASS  student1 joins waitlist at position 1
+PASS  student1 joins waitlist twice -> 409
+PASS  schedule shows waitlisted entry
+PASS  registrar raises capacity 3 -> 4
+PASS  student1 auto-promoted to enrolled
+PASS  promotion notification delivered
+PASS  mark notification read
+PASS  cannot mark another user's notification
+PASS  capacity below enrolled count is refused
+PASS  cache invalidated after write (catalogue shows 4/4)
+PASS  student1 drops CP400V-A
+PASS  registrar lowers capacity 4 -> 3 (section full again)
+PASS  join then leave waitlist
+PASS  leave waitlist when not on it -> 404
+PASS  waitlist refused without prerequisites
+PASS  student1 rejoins waitlist
+PASS  student9 drops CP400V-A
+PASS  student1 promoted after the drop
+PASS  dropping twice -> 404/409
+PASS  duplicate course code -> 409
+PASS  section with end before start -> 422
+PASS  negative capacity -> 422
+PASS  enroll in open section -> 201
+PASS  enroll twice -> ALREADY_ENROLLED
+PASS  time conflict refused
+PASS  missing prerequisite refused
+PASS  term not open for registration refused
+PASS  unknown section -> 404
+PASS  invalid section id type -> 422
+PASS  waitlist on a section with free seats refused
+PASS  credit limit: first 5 enrollments succeed
+PASS  credit limit: next one refused
+PASS  schedule total_credits equals max
+PASS  registrar cancels a section
+PASS  cancelled section leaves student's schedule
+PASS  student notified of cancellation
+PASS  cannot enroll in cancelled section
+PASS  registrar edits term dates
+PASS  enrollment works once the term is opened
+PASS  term with close before open -> 422
+PASS  instructor1 sees own sections incl. CP400V-A
+PASS  classlist for own section (3 students, matches count)
+PASS  classlist for someone else's section -> 403
+PASS  admin system health
+PASS  audit log readable by registrar
+PASS  audit log readable by itadmin
+PASS  audit log records capacity change and waitlist promotion
+PASS  audit log does not leak password or token
+PASS  SPA fallback serves index.html
+PASS  unknown API route -> 404 JSON
+PASS  oversized body rejected (413)
+PASS  security headers on UI
+
+ALL PASSED
+exit code: 0

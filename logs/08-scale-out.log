@@ -1,0 +1,31 @@
+# 2026-12-08T22:28:28Z  V8 horizontal scaling: docker compose up -d --scale backend=5
+
+ Container cr-test-backend-5 Creating 
+ Container cr-test-backend-4 Creating 
+ Container cr-test-backend-5 Created 
+ Container cr-test-backend-4 Created 
+ Container cr-test-backend-4 Starting 
+ Container cr-test-backend-4 Started 
+ Container cr-test-backend-5 Starting 
+ Container cr-test-backend-5 Started 
+ Container cr-test-backend-5 Waiting 
+ Container cr-test-backend-4 Waiting 
+ Container cr-test-backend-5 Healthy 
+ Container cr-test-backend-4 Healthy 
+t=  0s  completed= 39  status={200: 39}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 7}  cache={'MISS': 8, 'HIT': 31}  p95=25ms
+t=  1s  completed= 41  status={200: 41}  served_by={'eac4de0c44ec': 9, 'd81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8}  cache={'HIT': 41}  p95=19ms
+t=  2s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=14ms
+t=  3s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=9ms
+t=  4s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=10ms
+t=  5s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=9ms
+t=  6s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=9ms
+t=  7s  completed= 40  status={200: 40}  served_by={'d81cb86c0df9': 8, '1e2543280329': 8, '7993eca84e79': 8, '93beb7bf9d83': 8, 'eac4de0c44ec': 8}  cache={'HIT': 40}  p95=14ms
+
+Total: 320 requests, 320 OK, 0 failed -> {200: 320}
+
+NAME                STATUS
+cr-test-backend-1   Up About a minute (healthy)
+cr-test-backend-2   Up 5 minutes (healthy)
+cr-test-backend-3   Up 5 minutes (healthy)
+cr-test-backend-4   Up 26 seconds (healthy)
+cr-test-backend-5   Up 26 seconds (healthy)

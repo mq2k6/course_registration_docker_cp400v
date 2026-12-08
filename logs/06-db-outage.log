@@ -1,0 +1,128 @@
+# 2026-12-08T22:24:51Z  V6 database outage (build with the circuit-breaker fix)
+
+Before the fix (first test round): every login during an outage hung 5.0 s and returned
+TRY_AGAIN_SHORTLY until each of the 6 worker processes had hit its own pool timeout.
+
+## Part A: idle system (no background traffic)
+  +293ms after stop  login -> 503 1.010192s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +2079ms after stop  login -> 503 0.007874s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +2849ms after stop  login -> 503 0.006203s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +3546ms after stop  login -> 503 0.008172s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +4355ms after stop  login -> 503 0.006692s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +5144ms after stop  login -> 503 0.007720s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +5924ms after stop  login -> 503 0.006824s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +6672ms after stop  login -> 503 0.008486s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +7451ms after stop  login -> 503 0.007894s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +8450ms after stop  login -> 503 0.025219s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  enroll    -> {"error":{"code":"DB_UNAVAILABLE","message":"Registration is temporarily unavailable; try again shortly"}}  HTTP 503 0.005915s
+  catalogue -> x-cache: STALE HTTP 200 0.011973s 
+>>> docker compose start db (took 621 ms)
+  first successful login 618 ms after start returned (HTTP 200)
+
+## Part B: logins issued while the db is going down (requests caught inside the ~1-2 s detection window)
+  +78ms after stop was issued  login -> 200 0.169030s    
+  +812ms after stop was issued  login -> 503 1.008151s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +2213ms after stop was issued  login -> 503 0.006130s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +2685ms after stop was issued  login -> 503 0.005562s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +3099ms after stop was issued  login -> 503 0.006401s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +3513ms after stop was issued  login -> 503 0.005306s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +3931ms after stop was issued  login -> 503 0.005203s  "code":"DB_UNAVAILABLE"  retry-after: 2
+  +4375ms after stop was issued  login -> 503 0.004572s  "code":"DB_UNAVAILABLE"  retry-after: 2
+
+## Part C: 20 req/s catalogue traffic for 45 s; db stopped at ~6 s, started ~18 s later
+>>> stop db took 635 ms
+>>> start db took 570 ms
+t=  0s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'MISS': 6, 'HIT': 14}  p95=26ms
+t=  1s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 19, 'MISS': 1}  p95=22ms
+t=  2s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 19, 'MISS': 1}  p95=19ms
+t=  3s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=15ms
+t=  4s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=20ms
+t=  5s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=25ms
+t=  6s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=20ms
+t=  7s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=21ms
+t=  8s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=22ms
+t=  9s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=22ms
+t= 10s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 12, 'STALE': 8}  p95=22ms
+t= 11s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'STALE': 15, 'HIT': 5}  p95=26ms
+t= 12s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'STALE': 20}  p95=12ms
+t= 13s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'STALE': 20}  p95=10ms
+t= 14s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'STALE': 20}  p95=10ms
+t= 15s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'STALE': 20}  p95=14ms
+t= 16s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'STALE': 20}  p95=9ms
+t= 17s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'STALE': 20}  p95=10ms
+t= 18s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'STALE': 20}  p95=12ms
+t= 19s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'STALE': 20}  p95=22ms
+t= 20s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'STALE': 20}  p95=20ms
+t= 21s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'STALE': 20}  p95=18ms
+t= 22s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'STALE': 20}  p95=18ms
+t= 23s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'STALE': 20}  p95=21ms
+t= 24s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'STALE': 20}  p95=16ms
+t= 25s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'STALE': 3, 'MISS': 6, 'HIT': 11}  p95=29ms
+t= 26s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 18, 'MISS': 2}  p95=21ms
+t= 27s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=24ms
+t= 28s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=21ms
+t= 29s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=22ms
+t= 30s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=22ms
+t= 31s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=17ms
+t= 32s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=14ms
+t= 33s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=16ms
+t= 34s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=15ms
+t= 35s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 16, 'MISS': 4}  p95=26ms
+t= 36s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'MISS': 4, 'HIT': 16}  p95=25ms
+t= 37s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=23ms
+t= 38s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=20ms
+t= 39s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=20ms
+t= 40s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=21ms
+t= 41s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=20ms
+t= 42s  completed= 20  status={200: 20}  served_by={'eac4de0c44ec': 7, 'd81cb86c0df9': 7, '93beb7bf9d83': 6}  cache={'HIT': 20}  p95=19ms
+t= 43s  completed= 20  status={200: 20}  served_by={'93beb7bf9d83': 7, 'eac4de0c44ec': 7, 'd81cb86c0df9': 6}  cache={'HIT': 20}  p95=18ms
+t= 44s  completed= 20  status={200: 20}  served_by={'d81cb86c0df9': 7, '93beb7bf9d83': 7, 'eac4de0c44ec': 6}  cache={'HIT': 20}  p95=16ms
+
+Total: 900 requests, 900 OK, 0 failed -> {200: 900}
+
+## breaker events (6 worker processes = 3 replicas x 2 workers)
+2026-12-08T22:24:52 backend-1 database unreachable: circuit opened
+2026-12-08T22:24:52 backend-2 database unreachable: circuit opened
+2026-12-08T22:24:53 backend-1 database unreachable: circuit opened
+2026-12-08T22:24:53 backend-2 database unreachable: circuit opened
+2026-12-08T22:24:53 backend-3 database unreachable: circuit opened
+2026-12-08T22:24:53 backend-3 database unreachable: circuit opened
+2026-12-08T22:25:02 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:02 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:02 backend-2 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:03 backend-2 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:03 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:03 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:08 backend-1 database unreachable: circuit opened
+2026-12-08T22:25:08 backend-2 database unreachable: circuit opened
+2026-12-08T22:25:08 backend-2 database unreachable: circuit opened
+2026-12-08T22:25:08 backend-3 database unreachable: circuit opened
+2026-12-08T22:25:08 backend-3 database unreachable: circuit opened
+2026-12-08T22:25:09 backend-1 database unreachable: circuit opened
+2026-12-08T22:25:13 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:13 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:13 backend-2 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:13 backend-2 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:13 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:13 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:24 backend-1 database unreachable: circuit opened
+2026-12-08T22:25:24 backend-1 database unreachable: circuit opened
+2026-12-08T22:25:24 backend-2 database unreachable: circuit opened
+2026-12-08T22:25:24 backend-2 database unreachable: circuit opened
+2026-12-08T22:25:24 backend-3 database unreachable: circuit opened
+2026-12-08T22:25:24 backend-3 database unreachable: circuit opened
+2026-12-08T22:25:43 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:43 backend-1 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:43 backend-2 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:43 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:43 backend-3 database reachable again: circuit closed, connection pool recreated
+2026-12-08T22:25:44 backend-2 database reachable again: circuit closed, connection pool recreated
+
+NAME                 STATUS
+cr-test-backend-1    Up 2 minutes (healthy)
+cr-test-backend-2    Up 2 minutes (healthy)
+cr-test-backend-3    Up 2 minutes (healthy)
+cr-test-db-1         Up 21 seconds (healthy)
+/cr-test-backend-1 restarts=0
+/cr-test-backend-2 restarts=0
+/cr-test-backend-3 restarts=0
